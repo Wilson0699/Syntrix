@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "orderingRules": {
+      "usingDirectivesPlacement": "outsideNamespace",
+      "systemUsingDirectivesFirst": true
+    },
+    "documentationRules": {
+      "documentExposedElements": false,
+      "documentInternalElements": false
+    }
+  }
+}
