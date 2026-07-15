@@ -9,18 +9,14 @@
   },
   "scripts": {
     "prepare": "husky install",
-    "lint": "eslint . --ext .js,.ts",
-    "format": "prettier --write .",
+    "lint": "node ./node_modules/eslint/bin/eslint.js .",
+    "format": "node ./node_modules/prettier/bin/prettier.cjs --write .",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "lint-staged": {
-    "*.{js,ts}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.md": [
-      "prettier --write"
-    ]
+    "src/**/*.{js,jsx,ts,tsx}": "node ./node_modules/eslint/bin/eslint.js --fix --no-error-on-unmatched-pattern",
+    "docs/**/*.md": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown",
+    "docs/**/*.{json,yml,yaml}": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown"
   },
   "repository": {
     "type": "git",
@@ -35,6 +31,7 @@
   },
   "homepage": "https://github.com/Wilson0699/Syntrix#readme",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@typescript-eslint/eslint-plugin": "^8.61.1",
     "@typescript-eslint/parser": "^8.61.1",
     "eslint": "^10.5.0",
