@@ -4,4 +4,4 @@ COPY package*.json ./
 RUN npm install
 COPY . .
 EXPOSE 7004
-CMD ["node", "index.js"]
+CMD ["sh", "-c", "node utils/migrate.js && node index.js"]

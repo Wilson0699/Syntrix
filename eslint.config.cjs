@@ -19,13 +19,19 @@ module.exports = [
         process: "readonly",
         require: "readonly",
         module: "readonly",
+        exports: "writable",
         __dirname: "readonly",
         __filename: "readonly",
         Buffer: "readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",
         setInterval: "readonly",
-        clearInterval: "readonly"
+        clearInterval: "readonly",
+        window: "readonly",
+        document: "readonly",
+        localStorage: "readonly",
+        fetch: "readonly",
+        alert: "readonly"
       }
     },
     rules: {
