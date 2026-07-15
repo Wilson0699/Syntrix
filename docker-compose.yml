@@ -49,21 +49,19 @@ services:
     networks:
       - syntrix-net
 
-  twin-engine:
-    build: ./src/services/operate/twin-engine-service
-    container_name: syntrix-twin-engine
+  identity-service:
+    build: ./src/services/plan/identity-service
+    container_name: syntrix-identity-service
     restart: always
     environment:
-      REDIS_HOST: redis
       POSTGRES_HOST: postgres
       POSTGRES_USER: syntrix
       POSTGRES_PASSWORD: syntrix
       POSTGRES_DB: syntrix
     depends_on:
       - postgres
-      - redis
     ports:
-      - "7001:7001"
+      - "7004:7004"
     networks:
       - syntrix-net
 
@@ -83,6 +81,24 @@ services:
     networks:
       - syntrix-net
 
+  twin-engine:
+    build: ./src/services/operate/twin-engine-service
+    container_name: syntrix-twin-engine
+    restart: always
+    environment:
+      REDIS_HOST: redis
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: syntrix
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "7001:7001"
+    networks:
+      - syntrix-net
+
   ingestion-service:
     build: ./src/services/build/ingestion-service
     container_name: syntrix-ingestion-service
@@ -98,32 +114,17 @@ services:
     networks:
       - syntrix-net
 
-  identity-service:
-    build: ./src/services/plan/identity-service
-    container_name: syntrix-identity-service
-    restart: always
-    environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_USER: syntrix
-      POSTGRES_PASSWORD: syntrix
-      POSTGRES_DB: syntrix
-    depends_on:
-      - postgres
-    ports:
-      - "7004:7004"
-    networks:
-      - syntrix-net
-
   ui-service:
     build: ./src/ui
     container_name: syntrix-ui
     restart: always
     environment:
-      API_GATEWAY_URL: http://localhost:7000
+      API_GATEWAY_URL: http://localhost:7001
     depends_on:
       - twin-engine
       - udm-service
       - identity-service
+      - ingestion-service
     ports:
       - "3000:3000"
     networks:
@@ -137,3 +138,4 @@ volumes:
   postgres_data:
   timescale_data:
   redis_data:
+  
