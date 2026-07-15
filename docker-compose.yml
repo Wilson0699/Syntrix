@@ -1,0 +1,139 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: syntrix-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: syntrix
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - syntrix-net
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: syntrix-timescaledb
+    restart: always
+    environment:
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: telemetry
+    ports:
+      - "5433:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+    networks:
+      - syntrix-net
+
+  redis:
+    image: redis:7
+    container_name: syntrix-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - syntrix-net
+
+  adminer:
+    image: adminer
+    container_name: syntrix-adminer
+    restart: always
+    ports:
+      - "8080:8080"
+    networks:
+      - syntrix-net
+
+  twin-engine:
+    build: ./src/services/operate/twin-engine-service
+    container_name: syntrix-twin-engine
+    restart: always
+    environment:
+      REDIS_HOST: redis
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: syntrix
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "7001:7001"
+    networks:
+      - syntrix-net
+
+  udm-service:
+    build: ./src/services/design/udm-service
+    container_name: syntrix-udm-service
+    restart: always
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: syntrix
+    depends_on:
+      - postgres
+    ports:
+      - "7002:7002"
+    networks:
+      - syntrix-net
+
+  ingestion-service:
+    build: ./src/services/build/ingestion-service
+    container_name: syntrix-ingestion-service
+    restart: always
+    environment:
+      TIMESCALE_HOST: timescaledb
+      REDIS_HOST: redis
+    depends_on:
+      - timescaledb
+      - redis
+    ports:
+      - "7003:7003"
+    networks:
+      - syntrix-net
+
+  identity-service:
+    build: ./src/services/plan/identity-service
+    container_name: syntrix-identity-service
+    restart: always
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: syntrix
+      POSTGRES_PASSWORD: syntrix
+      POSTGRES_DB: syntrix
+    depends_on:
+      - postgres
+    ports:
+      - "7004:7004"
+    networks:
+      - syntrix-net
+
+  ui-service:
+    build: ./src/ui
+    container_name: syntrix-ui
+    restart: always
+    environment:
+      API_GATEWAY_URL: http://localhost:7000
+    depends_on:
+      - twin-engine
+      - udm-service
+      - identity-service
+    ports:
+      - "3000:3000"
+    networks:
+      - syntrix-net
+
+networks:
+  syntrix-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  timescale_data:
+  redis_data:
