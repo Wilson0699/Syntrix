@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: udm-service
+  namespace: syntrix
+spec:
+  selector:
+    app: udm-service
+  ports:
+    - port: 7002
+      targetPort: 7002
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udm-service
+  namespace: syntrix
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: udm-service
+  template:
+    metadata:
+      labels:
+        app: udm-service
+    spec:
+      containers:
+        - name: udm-service
+          image: syntrix/udm-service:latest
+          ports:
+            - containerPort: 7002
+          env:
+            - name: PORT
+              value: "7002"
+            - name: POSTGRES_URL
+              value: "postgresql://syntrix:syntrix@postgres:5432/syntrix"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7002
+            initialDelaySeconds: 15
+            periodSeconds: 20

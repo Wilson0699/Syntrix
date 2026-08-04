@@ -1,0 +1,96 @@
+name: Syntrix CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Lint
+        run: |
+          npm ci
+          npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: syntrix
+          POSTGRES_PASSWORD: syntrix
+          POSTGRES_DB: syntrix
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Tests
+        env:
+          POSTGRES_URL: postgresql://syntrix:syntrix@localhost:5432/syntrix
+          REDIS_URL: redis://localhost:6379
+        run: |
+          npm ci
+          npm test
+
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    strategy:
+      matrix:
+        service:
+          - twin-engine
+          - udm-service
+          - ingestion-service
+          - identity-service
+          - ui-service
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Image
+        run: |
+          docker build \
+            -t ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }}:${{ env.IMAGE_TAG }} \
+            -t ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }}:latest \
+            -f src/services/${{ matrix.service }}/Dockerfile .
+      - name: Push Docker Image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          docker push ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }} --all-tags
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Kubernetes
+        env:
+          KUBECONFIG: ${{ secrets.KUBECONFIG }}
+        run: |
+          kubectl apply -f tools/k8s/namespace.yaml
+          kubectl apply -f tools/k8s/
+          kubectl set image deployment/twin-engine twin-engine=${{ env.REGISTRY }}/${{ github.repository }}/twin-engine:${{ env.IMAGE_TAG }}
+          kubectl set image deployment/udm-service udm-service=${{ env.REGISTRY }}/${{ github.repository }}/udm-service:${{ env.IMAGE_TAG }}
+          kubectl set image deployment/ingestion-service ingestion-service=${{ env.REGISTRY }}/${{ github.repository }}/ingestion-service:${{ env.IMAGE_TAG }}
+          kubectl set image deployment/identity-service identity-service=${{ env.REGISTRY }}/${{ github.repository }}/identity-service:${{ env.IMAGE_TAG }}
+          kubectl set image deployment/ui-service ui-service=${{ env.REGISTRY }}/${{ github.repository }}/ui-service:${{ env.IMAGE_TAG }}

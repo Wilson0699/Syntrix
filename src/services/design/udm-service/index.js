@@ -1,5 +1,9 @@
 const express = require("express");
 const app = express();
+const udmRoutes = require("./routes/udm");
+
+app.use(express.json());
+app.use("/udm", udmRoutes);
 
 app.get("/health", (req, res) => {
   res.json({ status: "udm-service ok" });

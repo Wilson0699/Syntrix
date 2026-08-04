@@ -104,6 +104,7 @@ services:
     container_name: syntrix-ingestion-service
     restart: always
     environment:
+      TIMESCALE_URL: postgresql://syntrix:syntrix@timescaledb:5432/telemetry
       TIMESCALE_HOST: timescaledb
       REDIS_HOST: redis
     depends_on:

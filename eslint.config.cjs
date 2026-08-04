@@ -31,6 +31,7 @@ module.exports = [
         document: "readonly",
         localStorage: "readonly",
         fetch: "readonly",
+        WebSocket: "readonly",
         alert: "readonly"
       }
     },

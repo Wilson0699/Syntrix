@@ -1,0 +1,48 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: syntrix-ingress
+  namespace: syntrix
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: syntrix.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ui-service
+                port:
+                  number: 3000
+          - path: /api/twin
+            pathType: Prefix
+            backend:
+              service:
+                name: twin-engine
+                port:
+                  number: 7001
+          - path: /api/udm
+            pathType: Prefix
+            backend:
+              service:
+                name: udm-service
+                port:
+                  number: 7002
+          - path: /api/ingest
+            pathType: Prefix
+            backend:
+              service:
+                name: ingestion-service
+                port:
+                  number: 7003
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: identity-service
+                port:
+                  number: 7004

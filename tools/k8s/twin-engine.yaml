@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: twin-engine
+  namespace: syntrix
+spec:
+  selector:
+    app: twin-engine
+  ports:
+    - port: 7001
+      targetPort: 7001
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: twin-engine
+  namespace: syntrix
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: twin-engine
+  template:
+    metadata:
+      labels:
+        app: twin-engine
+    spec:
+      containers:
+        - name: twin-engine
+          image: syntrix/twin-engine:latest
+          ports:
+            - containerPort: 7001
+          env:
+            - name: PORT
+              value: "7001"
+            - name: POSTGRES_URL
+              value: "postgresql://syntrix:syntrix@postgres:5432/syntrix"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7001
+            initialDelaySeconds: 15
+            periodSeconds: 20

@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-service
+  namespace: syntrix
+spec:
+  selector:
+    app: identity-service
+  ports:
+    - port: 7004
+      targetPort: 7004
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-service
+  namespace: syntrix
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: identity-service
+  template:
+    metadata:
+      labels:
+        app: identity-service
+    spec:
+      containers:
+        - name: identity-service
+          image: syntrix/identity-service:latest
+          ports:
+            - containerPort: 7004
+          env:
+            - name: PORT
+              value: "7004"
+            - name: POSTGRES_URL
+              value: "postgresql://syntrix:syntrix@postgres:5432/syntrix"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: syntrix-secrets
+                  key: jwt-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7004
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7004
+            initialDelaySeconds: 15
+            periodSeconds: 20
